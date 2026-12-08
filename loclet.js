@@ -91,11 +91,49 @@
         function merge(k, v) { var old = read(k, {}); if (Array.isArray(old)) old = {}; e[k] = JSON.stringify(Object.assign(old, v)); }
         function enable(keys) { keys.split(' ').forEach(function (k) { e[k] = 'true'; }); }
         function gates(k, keys) { var o = {}; keys.split(' ').forEach(function (x) { o[x] = 'enabled'; }); merge(k, o); }
+
+        // Camera effects: chọn bật/tắt từng effect và đặt mặc định
+        var cameraEffectConfig = {
+          default_effect: 'none',
+          enabled: {
+            none: true,
+            vintage: true,
+            film_grain: true,
+            warm: true,
+            cool: true,
+            bw: true,
+            soft_glow: true,
+            vignette: true,
+            vhs: true,
+            disposable: true,
+            fisheye: false,
+            vivid: true
+          }
+        };
+        var cameraEffectCatalog = [
+          {id: 'none', name: 'Original', type: 'none', intensity: 0},
+          {id: 'vintage', name: 'Vintage', type: 'filter', filter: 'CIPhotoEffectInstant', intensity: 0.8},
+          {id: 'film_grain', name: 'Film Grain', type: 'filter', filter: 'CIPhotoEffectTransfer', grain: 0.35, intensity: 0.75},
+          {id: 'warm', name: 'Warm', type: 'filter', filter: 'CIPhotoEffectChrome', warmth: 0.3, intensity: 0.7},
+          {id: 'cool', name: 'Cool', type: 'filter', filter: 'CIPhotoEffectProcess', warmth: -0.3, intensity: 0.7},
+          {id: 'bw', name: 'B&W', type: 'filter', filter: 'CIPhotoEffectMono', intensity: 1.0},
+          {id: 'soft_glow', name: 'Soft Glow', type: 'effect', filter: 'CIBloom', intensity: 0.5},
+          {id: 'vignette', name: 'Vignette', type: 'effect', filter: 'CIVignette', intensity: 0.65},
+          {id: 'vhs', name: 'VHS', type: 'effect', filter: 'CIPhotoEffectFade', grain: 0.5, intensity: 0.8},
+          {id: 'disposable', name: 'Disposable', type: 'filter', filter: 'CIPhotoEffectInstant', warmth: 0.2, vignette: 0.4, intensity: 0.85},
+          {id: 'fisheye', name: 'Fisheye', type: 'lens', filter: 'CIBumpDistortion', intensity: 0.5},
+          {id: 'vivid', name: 'Vivid', type: 'filter', filter: 'CIColorControls', saturation: 1.25, contrast: 1.08, intensity: 0.8}
+        ];
+        var selectedEffects = cameraEffectCatalog.filter(function (fx) {
+          return !!cameraEffectConfig.enabled[fx.id];
+        });
+        var selectedEffectIds = selectedEffects.map(function (fx) { return fx.id; });
+
         var core = 'app_icon_picker camera_roll camera_theme locket_views long_captions longer_video unlimited_friends profile_badge remove_ads video custom_widget_frames streak_recovery';
-        var camera = 'camera_controls camera_controls_redesign camera_mode camera_mode_button camera_mode_picker camera_mode_selector camera_modes camera_presets camera_ultra_wide camera_viewfinder_controls camera_zoom countdown_timer timer self_timer grid_capture photobooth photo_booth photobooth_mode photobooth_camera photo_reply reply_moment_photo moment_photo_reply overlay_navigator overlay_picker';
+        var camera = 'camera_controls camera_controls_redesign camera_mode camera_mode_button camera_mode_picker camera_mode_selector camera_modes camera_presets camera_ultra_wide camera_viewfinder_controls camera_zoom camera_effects camera_effect_picker camera_filters camera_filter_picker filter_picker live_filters camera_luts countdown_timer timer self_timer grid_capture photobooth photo_booth photobooth_mode photobooth_camera photo_reply reply_moment_photo moment_photo_reply overlay_navigator overlay_picker';
         gates('feature_gates', core + ' ' + camera);
         gates('feature_gates_override', camera);
-        enable('camera_roll_preview_enabled camera_roll_video_enabled camera_roll_video_upload_enabled internal_camera_roll_video_upload_enabled longer_camera_roll_videos_enabled video_sound_enabled microphone_enabled camera_microphone_enabled audio_session_deactivation_enabled zoom_enabled camera_timer_enabled self_timer_enabled countdown_timer_enabled photobooth_enabled photo_booth_enabled photobooth_camera_enabled grid_capture_enabled multishot_enabled reply_moment_photo_enabled photo_reply_enabled moment_photo_reply_enabled history_camera_reply_enabled camera_mode_button_enabled camera_mode_picker_enabled camera_mode_selector_enabled camera_modes_enabled camera_presets_enabled camera_ultra_wide_enabled camera_viewfinder_controls_enabled camera_volume_button_enabled camera_zoom_controls_enabled camera_zoom_enabled viewfinder_redesign_enabled zoom_controls_enabled layout_picker_enabled');
+        enable('camera_roll_preview_enabled camera_roll_video_enabled camera_roll_video_upload_enabled internal_camera_roll_video_upload_enabled longer_camera_roll_videos_enabled video_sound_enabled microphone_enabled camera_microphone_enabled audio_session_deactivation_enabled zoom_enabled camera_timer_enabled self_timer_enabled countdown_timer_enabled photobooth_enabled photo_booth_enabled photobooth_camera_enabled grid_capture_enabled multishot_enabled reply_moment_photo_enabled photo_reply_enabled moment_photo_reply_enabled history_camera_reply_enabled camera_mode_button_enabled camera_mode_picker_enabled camera_mode_selector_enabled camera_modes_enabled camera_presets_enabled camera_ultra_wide_enabled camera_viewfinder_controls_enabled camera_volume_button_enabled camera_zoom_controls_enabled camera_zoom_enabled camera_effects_enabled camera_effect_picker_enabled camera_effects_selector_enabled camera_filters_enabled camera_filter_picker_enabled filter_picker_enabled live_filters_enabled camera_luts_enabled viewfinder_redesign_enabled zoom_controls_enabled layout_picker_enabled');
         enable('moment_views_enabled moment_views_v2 groups_enabled conversation_drafts_enabled calendar_rewind_enabled time_travel_rewind_v2_enabled rollcall_enabled rollcall_profile_button rollcall_profile_memories_enabled close_friends_enabled hide_friends_enabled custom_profile_pics profile_menu_v2_enabled profile_badge_visible lunar_new_year_app_icon_enabled widget_badge_enabled captions_enabled music_caption_enabled link_caption_enabled poll_caption_enabled review_caption_enabled weather_caption_enabled overlay_navigator_enabled overlay_picker_enabled');
         e.max_friends_count = '999999999';
         e.soft_friend_limit_threshold_count = '999999999';
@@ -105,13 +143,28 @@
         e.sentry_sample_rate = '0';
         e.sentry_network_tracing = 'false';
         e.sentry_performance_tracking = 'false';
-        merge('camera', {gold_max_duration:30, goldMaxDuration:30, max_duration:30, maxDuration:30, quality_mbps:0.6, qualityMbps:0.6, ultra_wide:true, ultraWide:true, telephoto:true, volume_button:true, flash_button:true, timer:true, self_timer:true, countdown_timer:true});
+        merge('camera', {
+          gold_max_duration: 30, goldMaxDuration: 30, max_duration: 30, maxDuration: 30,
+          quality_mbps: 0.6, qualityMbps: 0.6, ultra_wide: true, ultraWide: true,
+          telephoto: true, volume_button: true, flash_button: true,
+          timer: true, self_timer: true, countdown_timer: true,
+          effects_enabled: true, effectsEnabled: true,
+          filters_enabled: true, filtersEnabled: true,
+          default_effect: cameraEffectConfig.default_effect,
+          defaultEffect: cameraEffectConfig.default_effect,
+          effects: selectedEffectIds
+        });
         merge('camera_roll', {gold_max_duration:30, goldMaxDuration:30, max_duration:30, maxDuration:30, video_max_duration:30, videoMaxDuration:30, trim_max_duration:30, trimMaxDuration:30, camera_roll_max_duration:30, quality_mbps:0.6, qualityMbps:0.6});
         merge('live_photos', {capture:true, video:true, viewing:true, catch_up:true});
         merge('streak_config', {minimum_recovery_count:0, minimum_display_count:0});
         e.camera_countdown_options = JSON.stringify([3,5,10]);
         e.camera_mode_options = JSON.stringify(['normal','dual','photobooth','video']);
         e.camera_modes_list = e.camera_mode_options;
+        e.camera_effect_options = JSON.stringify(selectedEffectIds);
+        e.camera_effects_list = e.camera_effect_options;
+        e.camera_effects = JSON.stringify(selectedEffects);
+        e.camera_filters = JSON.stringify(selectedEffects);
+
         // Decorative captions: no uploaded image, token or generateCaption request is read.
         // Preserve the official overlay list; append our own caption groups.
         var overlays = read('overlay_items', []);
@@ -124,7 +177,7 @@
             source: 'remote',
             caption: {
               type: 'static_content',
-              text: 'hồi chiều trời mưa',
+              text: 'cảm ơn anh đạt mixi',
               max_lines: 1,
               text_color: '#FFFFFF',
               background: { colors: ['#2C3E50', '#4CA1AF'] },
@@ -220,7 +273,6 @@
         // No replacement of storage buckets, API URLs, location, contacts, or token settings.
         // On old cached configurations remove known custom entries (without reading images).
         delete e.feature_discovery_popup_config;
-        // Leave official widget and filter configuration unchanged; clean install recommended.
         return $done({body:JSON.stringify(data)});
       } catch (_) { return $done({}); }
     })();
